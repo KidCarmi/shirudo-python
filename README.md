@@ -41,6 +41,7 @@ when you need to establish the state of a remote host.
 ## Documentation and development
 
 - [Status API](docs/status.md) covers the fields, accepted inputs and errors.
+- [Shared summary profile](docs/summary-conformance.md) documents bounded summary parsing and the Python/Go conformance vectors.
 - [Full report guide](docs/full-status.md) shows how to inspect a report and distinguish omitted fields from null values.
 - [Full report compatibility decision](docs/decisions/0002-full-status-report.md) maps the model to the upstream producer, tests and format history.
 - [Capture evidence](docs/evidence.md) records the upstream revision, official VM workflow, report hashes and limits of the observations.

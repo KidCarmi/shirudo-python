@@ -1,6 +1,6 @@
 """Read saved Shirudo status reports."""
 
-from ._reader import MAX_REPORT_BYTES, parse_status_report
+from ._reader import MAX_REPORT_BYTES, StatusLimitError, parse_status_bounded, parse_status_report
 from ._summary import (
     StatusFormatError,
     StatusSummary,
@@ -14,9 +14,11 @@ __all__ = [
     "MISSING",
     "Missing",
     "StatusFormatError",
+    "StatusLimitError",
     "StatusReport",
     "StatusSummary",
     "UnsupportedSchemaError",
     "parse_status",
+    "parse_status_bounded",
     "parse_status_report",
 ]
