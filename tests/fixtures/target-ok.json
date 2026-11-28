@@ -1,0 +1,21 @@
+{
+  "schema": 1,
+  "version_id": "4fa8b7bf5cee1eba4f581b5a692c51a3fc61adad98820b277ffa1ce803cc988c",
+  "host": "edge-07",
+  "is_target": true,
+  "is_operator": false,
+  "status": "ok",
+  "reason": null,
+  "lsm_attached": true,
+  "keyring_mode": "bpf",
+  "upatches_loaded": [],
+  "assets": {
+    "root": "/var/lib/shirudo",
+    "cert": true,
+    "signing_key": false,
+    "eventlog": true,
+    "eventlog_bytes": 512,
+    "upatches": 0,
+    "bpffs_mounted": true
+  }
+}
