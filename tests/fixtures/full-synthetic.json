@@ -1,0 +1,85 @@
+{
+  "schema": 1,
+  "version_id": "test-build",
+  "host": "fixture",
+  "is_target": true,
+  "is_operator": true,
+  "status": "degraded",
+  "reason": "no TPM answered",
+  "conditions": [
+    {"type": "TpmMeasured", "status": "WARN", "detail": "no TPM answered"}
+  ],
+  "lsm_attached": true,
+  "keyring_mode": "bpf",
+  "keyring_present": true,
+  "keyring_serial": 42,
+  "keyring_serial_pinned": 42,
+  "keyring_serial_matches": true,
+  "cert_present": true,
+  "certs": [{"sha256": "fixture-cert", "fingerprint": "fixture-key", "primary": true}],
+  "certs_revoked": 0,
+  "certs_unvouched": 0,
+  "certs_enrolled": 1,
+  "bpf_keyring": {
+    "present": true,
+    "serial": 42,
+    "serial_pinned": 42,
+    "serial_matches": true,
+    "certs": [{
+      "sha256": "fixture-cert", "fingerprint": "fixture-key", "primary": true,
+      "subject": null, "algorithm": null, "not_before": null,
+      "key_serial": 40, "key_description": "fixture", "frozen": true
+    }],
+    "other_links": [{"serial": 43, "type": null, "description": null, "frozen": false}]
+  },
+  "dm_verity_keyring": {
+    "present": false,
+    "serial": null,
+    "serial_pinned": null,
+    "serial_matches": null,
+    "certs": [{
+      "sha256": "fixture-cert", "fingerprint": "fixture-key", "config": true,
+      "subject": "CN=fixture", "algorithm": "fixture", "not_before": "2026-01-01",
+      "key_serial": null, "key_description": null, "frozen": null
+    }],
+    "other_links": []
+  },
+  "signing_key_present": true,
+  "upatches_loaded": [{
+    "name": "example", "location": "?", "status": "success", "n_maps": 0,
+    "missed_runs": 18446744073709551615, "loaded_at": "", "age_sec": null, "payload_sha256": null
+  }],
+  "assets": {
+    "root": "/var/lib/shirudo", "cert": true, "signing_key": true,
+    "eventlog": true, "eventlog_bytes": 340, "upatches": null, "bpffs_mounted": true
+  },
+  "tamper_attempts": {"total": 4, "counters": {"MapWrite": 4}},
+  "integrity_attempts": {"total": 0, "counters": {"FixtureRead": 0}},
+  "config": {"root_hash": "", "activation_pending": false, "error": "unreadable"},
+  "system": {
+    "hostname": "fixture", "os": "Fixture Linux", "kernel_release": "fixture",
+    "kernel_version": "fixture", "kernel_build_id": "", "kernel_config": {"CONFIG_BPF": "y"},
+    "architecture": "fixture", "machine_id": "", "boot_id": "", "nproc": 1,
+    "mem_total_kb": -1, "mem_avail_kb": -1, "disk_total_kb": -1, "disk_used_kb": -1,
+    "uptime_seconds": 0
+  },
+  "tpm": {
+    "reachable": false, "nv_index": "0x01818E00", "chain": null, "nv_name": null,
+    "register_bound": false, "register_anchored": false, "init_records": 0,
+    "register_rebound": false, "pcr": 9, "phase_pcr": 11, "pcr_before": null,
+    "phase_before": null, "bound_in": null, "chain_matches_eventlog": null,
+    "eventlog": {
+      "present": true, "entries": 3, "bytes": 340,
+      "events": [
+        {"type": "unparseable"},
+        {"type": "init", "ts": "t1", "digest": "a", "set_digest": "b"},
+        {"type": "upatch", "ts": "t2", "digest": "c", "upatch": {"name": "example", "payload_sha256": "d"}}
+      ]
+    }
+  },
+  "upatch_tree": {
+    "configured": true, "pending": false, "tree_id": "fixture",
+    "generation": 2, "last_seq": 3, "projection_root": "fixture-root",
+    "manifest_digest": "fixture-manifest", "eventlog_projection_root": null, "eventlog_matches_state": null
+  }
+}

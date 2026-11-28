@@ -9,11 +9,20 @@ permissions:
 
 jobs:
   test:
-    runs-on: ubuntu-24.04
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
     strategy:
       fail-fast: false
       matrix:
+        os: [ubuntu-24.04]
         python: ["3.10", "3.11", "3.12", "3.13", "3.14", "3.15"]
+        include:
+          - os: windows-2025
+            python: "3.12"
+          - os: macos-15
+            python: "3.12"
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
         with:
@@ -28,3 +37,8 @@ jobs:
       - name: Test the installed package
         working-directory: ${{ runner.temp }}
         run: python -I -m unittest discover -s "$GITHUB_WORKSPACE/tests" -v
+      - name: Check public types against the minimum supported Python
+        if: matrix.os == 'ubuntu-24.04' && matrix.python == '3.12'
+        run: |
+          python -m pip install mypy==1.19.1
+          python -m mypy --strict --python-version 3.10 shirudo_python
