@@ -23,8 +23,14 @@ ran it on an ephemeral x86-64 Linux runner.
 | Report | Observation | SHA-256 of raw JSON |
 | --- | --- | --- |
 | [uninitialized.json](../tests/fixtures/upstream/uninitialized.json) | Before initialization, both role flags were false. The producer reported `lsm-off`, seven conditions, unreachable TPM and null counters. | `ac3fa24c138b3e19ec829644742a1a6816162f9ca0673b9413be46d89a25ff6d` |
+| [operator.json](../tests/fixtures/upstream/operator.json) | After upstream `genkey`, the host reported both role flags true and `lsm-off`. The primary certificate existed on disk while the BPF keyring was absent. | `2deb7a82b637a658b9011158998eb8395050025ccd7c6189472640c8624f15a1` |
 
-The uninitialized report was captured in [this package job](https://github.com/KidCarmi/shirudo-python/actions/runs/46111887767/job/140877022641).
+The [first package job](https://github.com/KidCarmi/shirudo-python/actions/runs/46111887767/job/140877022641)
+captured the uninitialized report. An [independent replay](https://github.com/KidCarmi/shirudo-python/actions/runs/46112095146/job/140877662473)
+produced identical bytes before key generation and captured the operator
+report afterward. The producer uses the signing key for `is_operator` and
+any of a certificate, attached LSM or keyring for `is_target`. Applications
+should retain both reported values. [Producer](https://github.com/shirudo-dev/shirudo/blob/dbdb125edbdf2cc83344669cd50f8c07d723668a/builtin-status.c#L1522-L1533)
 
 ## Reproduce a capture
 
@@ -50,10 +56,26 @@ upstream target binary, run
 on a disposable Linux host. The script creates private hostname and mount
 namespaces and stores the throwaway signing key on tmpfs.
 
+GitHub Actions expires upstream build artifacts. The manual [capture workflow](../.github/workflows/status-evidence.yml)
+rebuilds from the pinned source and reuses the static binary from
+`build/test-vm/host-bundle-bpf-next-verity/root/usr/local/bin/shirudo`
+for these host probes. Its optional `original_package` input also exercises
+the original package for as long as upstream retains it.
+
 The VM uses upstream's x86-64 kernel bundle from run `45212180772`
 (archive SHA-256 `f3e660ce7b1e0cea8d3d1c19d8f3a75097c8aa9cf1dbc10b7ad81abfa2134a9b`).
-The upstream builder checks the distribution's checksum for the Ubuntu 26.04
-cloud image. For a replay with a specific image, pass its archived URL and
-digest in `TEST_VM_ROOTFS_URL` and `TEST_VM_ROOTFS_SHA256`. A new run generates
+The capture script pins the [Ubuntu 26.04 amd64 image from release-20261108](https://cloud-images.ubuntu.com/releases/server/26.04/release-20261108/SHA256SUMS)
+by SHA-256 (`7b90593f5532b49b7e3fe3d2743f0d1f0d822e5b07cebcd8e00c0df8069ecab9`).
+The upstream builder checks that digest before preparing the image. A new run generates
 fresh certificates, measurements and timestamps. Compare field shapes and
 state transitions across runs. Use the hashes above to check these exact files.
+
+## Parser memory observations
+
+On Windows with CPython 3.12.0, `tracemalloc` started after allocating the
+input recorded a 15,942-byte additional peak for the 2,036-byte uninitialized
+report with its trailing whitespace removed. Padding that input to 8 MiB
+raised the additional peak to 8,401,280 bytes. A 602,049-byte variant with
+an unknown array of 300,001 integers was rejected at 603,138 additional
+bytes. These figures describe the measured interpreter and inputs. They
+exclude the original input allocation and allocations outside `tracemalloc`.

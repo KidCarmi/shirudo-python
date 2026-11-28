@@ -10,6 +10,8 @@ test -z "$(ls -A "$output")"
 export VM_NAME=sdk-status
 export LOCAL_STACK=0
 export TEST_VM_TIMEOUT=900
+export TEST_VM_ROOTFS_URL=https://cloud-images.ubuntu.com/releases/server/26.04/release-20261108/ubuntu-26.04-server-cloudimg-amd64.img
+export TEST_VM_ROOTFS_SHA256=7b90593f5532b49b7e3fe3d2743f0d1f0d822e5b07cebcd8e00c0df8069ecab9
 test ! -e "build/test-vm/vms/$VM_NAME"
 
 make -j"$(nproc)"
