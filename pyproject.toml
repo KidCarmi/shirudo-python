@@ -1,0 +1,21 @@
+[build-system]
+requires = ["setuptools==82.0.1"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "shirudo-python"
+version = "0.1.0.dev0"
+description = "Read Shirudo host status reports in Python"
+readme = "README.md"
+requires-python = ">=3.10"
+license = "BSD-2-Clause"
+license-files = ["LICENSE"]
+authors = [{name = "shirudo-python contributors"}]
+dependencies = []
+
+[project.urls]
+Repository = "https://github.com/KidCarmi/shirudo-python"
+Issues = "https://github.com/KidCarmi/shirudo-python/issues"
+
+[tool.setuptools]
+packages = ["shirudo_python"]
