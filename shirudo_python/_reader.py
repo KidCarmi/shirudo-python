@@ -1,6 +1,7 @@
 """Decode the wire types declared by the schema-1 status models."""
 
 import json
+import re
 from collections.abc import Mapping
 from dataclasses import fields, is_dataclass
 from types import MappingProxyType, UnionType
@@ -8,6 +9,7 @@ from typing import Any, TypeVar, get_args, get_origin
 
 from ._summary import (
     StatusFormatError,
+    StatusSummary,
     UnsupportedSchemaError,
     _read_summary,
     _reject_constant,
@@ -19,17 +21,22 @@ MAX_REPORT_BYTES = 8 * 1024 * 1024  # Upstream's maximum JSON output buffer.
 MAX_REPORT_DEPTH = 64
 MAX_REPORT_STRUCTURAL_TOKENS = 262_144
 _Record = TypeVar("_Record")
+_SURROGATE = re.compile("[\ud800-\udfff]")
+
+
+class StatusLimitError(StatusFormatError):
+    """A report exceeds a bounded reader's input limits."""
 
 
 def _bounded_text(payload: str | bytes) -> str:
     if not isinstance(payload, (str, bytes)):
         raise TypeError("payload must be str or bytes")
     if len(payload) > MAX_REPORT_BYTES:
-        raise StatusFormatError("Status report exceeds the 8 MiB limit")
+        raise StatusLimitError("Status report exceeds the 8 MiB limit")
     if isinstance(payload, bytes):
         return payload.decode("utf-8")
     if not payload.isascii() and len(payload.encode("utf-8")) > MAX_REPORT_BYTES:
-        raise StatusFormatError("Status report exceeds the 8 MiB limit")
+        raise StatusLimitError("Status report exceeds the 8 MiB limit")
     return payload
 
 
@@ -53,7 +60,7 @@ def _check_structure(text: str) -> None:
             depth += 1
             tokens += 1
             if depth > MAX_REPORT_DEPTH:
-                raise StatusFormatError("Status report exceeds the nesting limit")
+                raise StatusLimitError("Status report exceeds the nesting limit")
         elif char in "}]":
             depth -= 1
             if depth < 0:
@@ -61,14 +68,14 @@ def _check_structure(text: str) -> None:
         elif char == ",":
             tokens += 1
         if tokens > MAX_REPORT_STRUCTURAL_TOKENS:
-            raise StatusFormatError("Status report exceeds the structural token limit")
+            raise StatusLimitError("Status report exceeds the structural token limit")
 
 
 def _bounded_int(token: str) -> int:
     # Upstream emits at most 64-bit integers. Bound conversion work even on
     # Python builds where the interpreter's decimal conversion cap is disabled.
     if len(token.lstrip("-")) > 128:
-        raise StatusFormatError("Status JSON integer exceeds 128 digits")
+        raise StatusLimitError("Status JSON integer exceeds 128 digits")
     return int(token)
 
 
@@ -150,17 +157,11 @@ def _require_fields(record: object, path: str, names: tuple[str, ...]) -> None:
             raise StatusFormatError(f"Missing field {path}.{name}")
 
 
-def parse_status_report(payload: str | bytes) -> StatusReport:
-    """Read a complete schema-1 status report from JSON text or UTF-8 bytes.
-
-    Additional fields are ignored. Arrays and maps in the result are read-only.
-    Malformed documents and inputs exceeding the reader limits raise
-    StatusFormatError. An unsupported integer schema raises UnsupportedSchemaError.
-    """
+def _bounded_document(payload: str | bytes) -> object:
     try:
         text = _bounded_text(payload)
         _check_structure(text)
-        document = json.loads(
+        return json.loads(
             text,
             object_pairs_hook=_unique_object,
             parse_constant=_reject_constant,
@@ -171,6 +172,38 @@ def parse_status_report(payload: str | bytes) -> StatusReport:
     except (ValueError, RecursionError) as exc:
         raise StatusFormatError(f"Invalid status JSON: {exc}") from exc
 
+
+def _check_unicode(value: object) -> None:
+    # Python's JSON decoder combines valid surrogate pairs but also accepts
+    # isolated halves. Those cannot be represented losslessly in a Go string
+    # of UTF-8 text. The structural preflight already bounded this traversal.
+    if isinstance(value, str):
+        if not value.isascii() and _SURROGATE.search(value):
+            raise StatusFormatError("Status JSON contains an isolated surrogate")
+    elif isinstance(value, list):
+        for item in value:
+            _check_unicode(item)
+    elif isinstance(value, dict):
+        for key, item in value.items():
+            _check_unicode(key)
+            _check_unicode(item)
+
+
+def parse_status_bounded(payload: str | bytes) -> StatusSummary:
+    """Read the seven summary fields using the cross-language resource profile."""
+    document = _bounded_document(payload)
+    _check_unicode(document)
+    return _read_summary(document, unsupported=UnsupportedSchemaError)
+
+
+def parse_status_report(payload: str | bytes) -> StatusReport:
+    """Read a complete schema-1 status report from JSON text or UTF-8 bytes.
+
+    Additional fields are ignored. Arrays and maps in the result are read-only.
+    Malformed documents and inputs exceeding the reader limits raise
+    StatusFormatError. An unsupported integer schema raises UnsupportedSchemaError.
+    """
+    document = _bounded_document(payload)
     summary = _read_summary(document, unsupported=UnsupportedSchemaError)
     report = _record(StatusReport, document, "$", summary=summary)
     for name, keyring, role in (
