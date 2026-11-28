@@ -74,6 +74,12 @@ subclass of `StatusFormatError`. Invalid encoding, duplicate keys, invalid
 JSON constants, structural errors and limit violations raise
 `StatusFormatError`. Passing another Python input type raises `TypeError`.
 
+Duplicate keys are rejected even inside inventory. The pinned producer
+sorts kernel configuration entries before emitting them and can retain a
+repeated name from a nonstandard kernel config. If that yields ambiguous
+JSON, collect the default report to inspect the remaining sections.
+[Upstream inventory implementation](https://github.com/shirudo-dev/shirudo/blob/dbdb125edbdf2cc83344669cd50f8c07d723668a/util/sysinfo.c#L236-L320)
+
 The full reader accepts up to 8 MiB of UTF-8, 64 levels of object/array
 nesting, 262,144 opening containers plus commas outside strings, and 128
 decimal digits per integer. These limits include ignored fields. The byte

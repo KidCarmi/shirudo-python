@@ -22,6 +22,12 @@ Linux job also checks package annotations with
 `python -m mypy --strict --python-version 3.10 shirudo_python` using
 `mypy==1.19.1` as a development tool.
 
+The source distribution includes the offline fixtures and reproduction
+scripts. CI extracts that archive and runs its tests. Use the
+[capture guide](docs/evidence.md) to reproduce producer output in a disposable
+environment. Label hand-built inputs as synthetic and record the source
+revision, capture command and byte digest for genuine reports.
+
 ## Propose a change
 
 Describe the use case and include a test for the behavior. For format changes,

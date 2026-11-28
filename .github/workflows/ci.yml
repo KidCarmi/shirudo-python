@@ -42,3 +42,12 @@ jobs:
         run: |
           python -m pip install mypy==1.19.1
           python -m mypy --strict --python-version 3.10 shirudo_python
+      - name: Run the archived test suite from the source distribution
+        if: matrix.os == 'ubuntu-24.04' && matrix.python == '3.12'
+        run: |
+          python -m pip install build==1.3.0
+          python -m build --sdist --outdir dist
+          mkdir "$RUNNER_TEMP/source"
+          tar -xzf dist/*.tar.gz -C "$RUNNER_TEMP/source" --strip-components=1
+          cd "$RUNNER_TEMP/source"
+          python -I -m unittest discover -s tests -v
