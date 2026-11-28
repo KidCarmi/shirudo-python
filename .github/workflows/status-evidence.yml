@@ -1,0 +1,74 @@
+name: Upstream status evidence
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [evidence/status-vm]
+    paths:
+      - .github/workflows/status-evidence.yml
+      - tools/capture-vm-status.sh
+
+permissions:
+  contents: read
+
+jobs:
+  vm:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 100
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          repository: shirudo-dev/shirudo
+          ref: dbdb125edbdf2cc83344669cd50f8c07d723668a
+          path: upstream
+          persist-credentials: false
+      - name: Prepare the official VM host on the disposable runner
+        working-directory: upstream
+        run: |
+          testing/vm/kernel-artifact.sh download
+          KERNEL_CI_ARTIFACT_DIR="$PWD/build/kernel-ci-artifact" .github/scripts/tests.sh setup
+      - name: Capture reports
+        working-directory: upstream
+        run: |
+          . build/vm-toolchain.env
+          export BPF_VMLINUX_BTF="$PWD/artifacts/bpf-next-kernel-debs/vmlinux.btf"
+          sudo prlimit --pid "$$" --memlock=unlimited:unlimited
+          bash ../tools/capture-vm-status.sh "$RUNNER_TEMP/status-reports"
+      - name: Preserve reports emitted before completion
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: vm-status
+          path: ${{ runner.temp }}/status-reports/*.json
+          if-no-files-found: warn
+          retention-days: 30
+
+  packaged:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Fetch the static target package from the upstream build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api repos/shirudo-dev/shirudo/actions/artifacts/15233157097/zip > packages.zip
+          echo '832ccb6cd6a0516508ff7e95d1de4270fe55527a824c37efbc62a57e7449c069  packages.zip' | sha256sum --check
+          unzip -q packages.zip -d packages
+          dpkg-deb -x packages/shirudo-target_*.deb target
+      - name: Read an uninitialized host in a fresh hostname namespace
+        run: |
+          mkdir reports
+          sudo prlimit --memlock=unlimited:unlimited unshare --uts sh -ec '
+            hostname sdk-uninitialized
+            exec "$1" status --json
+          ' sh "$PWD/target/usr/bin/shirudo" > reports/uninitialized.json
+          jq -e '.host == "sdk-uninitialized" and .is_target == false' reports/uninitialized.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: packaged-status
+          path: reports/uninitialized.json
+          if-no-files-found: error
+          retention-days: 30
