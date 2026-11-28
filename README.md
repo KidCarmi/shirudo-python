@@ -21,14 +21,16 @@ cd shirudo-python
 python -m pip install .
 ```
 
-Try the bundled example from the repository root.
+Inspect the report captured after loading a signed test upatch in the official
+VM. Run this example from the repository root.
 
 ```python
 from pathlib import Path
-from shirudo_python import parse_status
+from shirudo_python import parse_status_report
 
-report = parse_status(Path("tests/fixtures/target-ok.json").read_bytes())
-print(report.host, report.status)  # edge-07 ok
+report = parse_status_report(Path("tests/fixtures/upstream/target-loaded.json").read_bytes())
+print(report.summary.status)                         # ok
+print([patch.name for patch in report.upatches_loaded])  # ['basic']
 ```
 
 To use a real report, capture it on a Shirudo host with
@@ -41,6 +43,8 @@ when you need to establish the state of a remote host.
 - [Status API](docs/status.md) covers the fields, accepted inputs and errors.
 - [Full report guide](docs/full-status.md) shows how to inspect a report and distinguish omitted fields from null values.
 - [Full report compatibility decision](docs/decisions/0002-full-status-report.md) maps the model to the upstream producer, tests and format history.
+- [Capture evidence](docs/evidence.md) records the upstream revision, official VM workflow, report hashes and limits of the observations.
+- [Upstream proposal](docs/upstream-proposal.md) describes the operator use case, maintenance strategy and possible adoption paths.
 - [Initial design decision](docs/decisions/0001-offline-status-summary.md) records the compatibility baseline and scope.
 - [Contributing](CONTRIBUTING.md) explains how to run the offline tests and propose changes.
 - [BSD 2-Clause license](LICENSE) covers this project.
