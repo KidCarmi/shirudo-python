@@ -6,7 +6,13 @@ from dataclasses import fields, is_dataclass
 from types import MappingProxyType, UnionType
 from typing import Any, TypeVar, get_args, get_origin
 
-from ._summary import StatusFormatError, _read_summary, _reject_constant, _unique_object
+from ._summary import (
+    StatusFormatError,
+    UnsupportedSchemaError,
+    _read_summary,
+    _reject_constant,
+    _unique_object,
+)
 from .report import MISSING, Event, Missing, StatusReport, UpatchTree
 
 MAX_REPORT_BYTES = 8 * 1024 * 1024  # Upstream's maximum JSON output buffer.
@@ -165,7 +171,7 @@ def parse_status_report(payload: str | bytes) -> StatusReport:
     except (ValueError, RecursionError) as exc:
         raise StatusFormatError(f"Invalid status JSON: {exc}") from exc
 
-    summary = _read_summary(document)
+    summary = _read_summary(document, unsupported=UnsupportedSchemaError)
     report = _record(StatusReport, document, "$", summary=summary)
     for name, keyring, role in (
         ("bpf_keyring", report.bpf_keyring, "primary"),

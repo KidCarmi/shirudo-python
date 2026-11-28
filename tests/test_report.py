@@ -235,3 +235,7 @@ class FullReportTests(unittest.TestCase):
             parse_status_report(excerpt)
         self.document["conditions"] = "invalid full section"
         self.assertEqual(parse_status(json.dumps(self.document)).status, "degraded")
+        self.document["schema"] = 2
+        with self.assertRaises(StatusFormatError) as caught:
+            parse_status(json.dumps(self.document))
+        self.assertIs(type(caught.exception), StatusFormatError)

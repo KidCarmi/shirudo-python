@@ -74,7 +74,9 @@ def _field(document: dict[str, object], name: str, kind: type[_Scalar]) -> _Scal
     return value
 
 
-def _read_summary(document: object) -> StatusSummary:
+def _read_summary(
+    document: object, *, unsupported: type[StatusFormatError] = StatusFormatError
+) -> StatusSummary:
     if not isinstance(document, dict):
         raise StatusFormatError("Expected a JSON object")
 
@@ -84,7 +86,7 @@ def _read_summary(document: object) -> StatusSummary:
     if type(schema) is not int:
         raise StatusFormatError("Expected 'schema' to be the integer 1")
     if schema != 1:
-        raise UnsupportedSchemaError("Expected 'schema' to be the integer 1")
+        raise unsupported("Expected 'schema' to be the integer 1")
 
     return StatusSummary(
         schema=schema,
