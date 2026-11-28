@@ -5,14 +5,14 @@ on:
   push:
     branches: [evidence/status-vm]
     paths:
-      - .github/workflows/status-evidence.yml
-      - tools/capture-vm-status.sh
+      - tools/capture-package-status.sh
 
 permissions:
   contents: read
 
 jobs:
   vm:
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-24.04
     timeout-minutes: 100
     steps:
@@ -50,6 +50,9 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
       - name: Fetch the static target package from the upstream build
         env:
           GH_TOKEN: ${{ github.token }}
@@ -58,17 +61,11 @@ jobs:
           echo '832ccb6cd6a0516508ff7e95d1de4270fe55527a824c37efbc62a57e7449c069  packages.zip' | sha256sum --check
           unzip -q packages.zip -d packages
           dpkg-deb -x packages/shirudo-target_*.deb target
-      - name: Read an uninitialized host in a fresh hostname namespace
-        run: |
-          mkdir reports
-          sudo prlimit --memlock=unlimited:unlimited unshare --uts sh -ec '
-            hostname sdk-uninitialized
-            exec "$1" status --json
-          ' sh "$PWD/target/usr/bin/shirudo" > reports/uninitialized.json
-          jq -e '.host == "sdk-uninitialized" and .is_target == false' reports/uninitialized.json
+      - name: Capture before and after upstream key generation
+        run: bash tools/capture-package-status.sh "$PWD/target/usr/bin/shirudo" "$PWD/reports"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: packaged-status
-          path: reports/uninitialized.json
+          path: reports/*.json
           if-no-files-found: error
           retention-days: 30
