@@ -24,6 +24,10 @@ ran it on an ephemeral x86-64 Linux runner.
 | --- | --- | --- |
 | [uninitialized.json](../tests/fixtures/upstream/uninitialized.json) | Before initialization, both role flags were false. The producer reported `lsm-off`, seven conditions, unreachable TPM and null counters. | `ac3fa24c138b3e19ec829644742a1a6816162f9ca0673b9413be46d89a25ff6d` |
 | [operator.json](../tests/fixtures/upstream/operator.json) | After upstream `genkey`, the host reported both role flags true and `lsm-off`. The primary certificate existed on disk while the BPF keyring was absent. | `2deb7a82b637a658b9011158998eb8395050025ccd7c6189472640c8624f15a1` |
+| [target-boot.json](../tests/fixtures/upstream/target-boot.json) | Initialized guest with sealed keyrings, active config and an initrd-bound register. All seven conditions were `OK`. | `81a0d63a37d24e1b635d299a7ca17f4450919abd5be24f89f0d387fc31224d33` |
+| [target-inventory.json](../tests/fixtures/upstream/target-inventory.json) | The same guest with `--include-system --include-eventlog`. Inventory contains 2,527 kernel configuration entries and the log contains one init event. | `a13ce673c1eea2f1641d8801c5d7017307fcfef04dc05a4bbbfd8938506c624c` |
+| [target-loaded.json](../tests/fixtures/upstream/target-loaded.json) | Signed no-op `basic` loaded at `fentry/do_nanosleep` with zero maps. The producer reported a changed chain and recorded the load as the second event. | `7c594edd894cce8c5e9b40e7769f250e1b551d3ffdcfe6cf41d25bcdea6daf91` |
+| [target-unloaded.json](../tests/fixtures/upstream/target-unloaded.json) | Zero loaded upatches after the signed unload. The third event names the same payload, and the producer reports a third distinct chain value. | `bbe08d5c0cb2b3450d50c7dd61dd513a31fa5e572ba64b8410fa0b1cc8f6b362` |
 
 The [first package job](https://github.com/KidCarmi/shirudo-python/actions/runs/46111887767/job/140877022641)
 captured the uninitialized report. An [independent replay](https://github.com/KidCarmi/shirudo-python/actions/runs/46112095146/job/140877662473)
@@ -31,6 +35,30 @@ produced identical bytes before key generation and captured the operator
 report afterward. The producer uses the signing key for `is_operator` and
 any of a certificate, attached LSM or keyring for `is_target`. Applications
 should retain both reported values. [Producer](https://github.com/shirudo-dev/shirudo/blob/dbdb125edbdf2cc83344669cd50f8c07d723668a/builtin-status.c#L1522-L1533)
+
+The [VM capture job](https://github.com/KidCarmi/shirudo-python/actions/runs/46111887767/job/140877022436)
+booted the official KVM guest with a software TPM. The guest identified
+itself as `sdk-status`, Ubuntu 26.04.1 LTS, x86-64, kernel
+`7.4-shirudo-ci-20261123`. Its inventory includes disposable guest
+machine and boot IDs. Only the four status JSON files were exported.
+The VM archive (artifact `15250656377`) has SHA-256
+`9dc4bb5a1ae607f3d829463b3c3676b06f0e03310f7f6f78395db1bcb70dbe32`.
+
+Every guest report retained `status: ok`, `tamper_attempts.total: 24` and
+`integrity_attempts.total: 0`. Event counts advanced from one to two to
+three. In all three states Shirudo returned `chain_matches_eventlog: true`.
+The regression tests compare those reported values and event identities.
+Cryptographic attestation remains the responsibility of upstream tools.
+
+## Coverage limits
+
+The two observed verdicts were `ok` and `lsm-off`. This evidence covers one
+Shirudo revision, an x86-64 software TPM guest, and the upstream no-op BPF
+upatch. The run did not produce `tampered`, `degraded`, `init-pending` or
+`reboot-pending`. It also leaves hardware TPMs, alternate architectures,
+Java and XDP upatches, pending configuration, and configured BPM tree
+transitions unverified. Tests using invented documents exercise parser
+behavior for inputs outside the capture set.
 
 ## Reproduce a capture
 
