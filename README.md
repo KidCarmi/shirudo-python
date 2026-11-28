@@ -2,9 +2,10 @@
 
 [![CI](https://github.com/KidCarmi/shirudo-python/actions/workflows/ci.yml/badge.svg)](https://github.com/KidCarmi/shirudo-python/actions/workflows/ci.yml)
 
-Read a saved `shirudo status --json` report in Python. The library returns the
-host, build ID, roles, and verdict that Shirudo recorded. It runs offline with
-the Python standard library, including on machines without Shirudo installed.
+Read a saved `shirudo status --json` report in Python. Use `parse_status()`
+for the host and verdict, or `parse_status_report()` to inspect the diagnostic
+conditions, measurement state, keyrings, counters and loaded upatches that
+explain the verdict. Both run offline with the Python standard library.
 
 This is an independent, unofficial community extension of [Shirudo](https://github.com/shirudo-dev/shirudo).
 Development takes place in public here. The small API and documented upstream
@@ -38,6 +39,8 @@ when you need to establish the state of a remote host.
 ## Documentation and development
 
 - [Status API](docs/status.md) covers the fields, accepted inputs and errors.
+- [Full report guide](docs/full-status.md) shows how to inspect a report and distinguish omitted fields from null values.
+- [Full report compatibility decision](docs/decisions/0002-full-status-report.md) maps the model to the upstream producer, tests and format history.
 - [Initial design decision](docs/decisions/0001-offline-status-summary.md) records the compatibility baseline and scope.
 - [Contributing](CONTRIBUTING.md) explains how to run the offline tests and propose changes.
 - [BSD 2-Clause license](LICENSE) covers this project.

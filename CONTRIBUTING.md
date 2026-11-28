@@ -16,7 +16,11 @@ python -m unittest discover -s tests -v
 ```
 
 GitHub Actions also builds the distribution, installs the wheel and runs the
-suite against that installation outside the checkout.
+suite against that installation outside the checkout on Linux, Windows
+and macOS. Linux covers each supported Python minor. The Python 3.12
+Linux job also checks package annotations with
+`python -m mypy --strict --python-version 3.10 shirudo_python` using
+`mypy==1.19.1` as a development tool.
 
 ## Propose a change
 
